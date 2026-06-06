@@ -7,7 +7,7 @@ import { BookOpen, Code, Shield, Rocket, FileText, GraduationCap, ExternalLink }
 
 export const Route = createFileRoute("/docs")({
   head: () => ({ meta: [{ title: "Documentation · Maoprime" }] }),
-  component: Docs;
+  component: Docs,
 });
 
 const sections = [
