@@ -9,11 +9,24 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as RulesRouteImport } from './routes/rules'
+import { Route as RiskScoringRouteImport } from './routes/risk-scoring'
 import { Route as ProblemRouteImport } from './routes/problem'
 import { Route as OverviewRouteImport } from './routes/overview'
+import { Route as BehaviourRouteImport } from './routes/behaviour'
 import { Route as ArchitectureRouteImport } from './routes/architecture'
 import { Route as IndexRouteImport } from './routes/index'
 
+const RulesRoute = RulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiskScoringRoute = RiskScoringRouteImport.update({
+  id: '/risk-scoring',
+  path: '/risk-scoring',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProblemRoute = ProblemRouteImport.update({
   id: '/problem',
   path: '/problem',
@@ -22,6 +35,11 @@ const ProblemRoute = ProblemRouteImport.update({
 const OverviewRoute = OverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BehaviourRoute = BehaviourRouteImport.update({
+  id: '/behaviour',
+  path: '/behaviour',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchitectureRoute = ArchitectureRouteImport.update({
@@ -38,39 +56,87 @@ const IndexRoute = IndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/architecture': typeof ArchitectureRoute
+  '/behaviour': typeof BehaviourRoute
   '/overview': typeof OverviewRoute
   '/problem': typeof ProblemRoute
+  '/risk-scoring': typeof RiskScoringRoute
+  '/rules': typeof RulesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/architecture': typeof ArchitectureRoute
+  '/behaviour': typeof BehaviourRoute
   '/overview': typeof OverviewRoute
   '/problem': typeof ProblemRoute
+  '/risk-scoring': typeof RiskScoringRoute
+  '/rules': typeof RulesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/architecture': typeof ArchitectureRoute
+  '/behaviour': typeof BehaviourRoute
   '/overview': typeof OverviewRoute
   '/problem': typeof ProblemRoute
+  '/risk-scoring': typeof RiskScoringRoute
+  '/rules': typeof RulesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/architecture' | '/overview' | '/problem'
+  fullPaths:
+    | '/'
+    | '/architecture'
+    | '/behaviour'
+    | '/overview'
+    | '/problem'
+    | '/risk-scoring'
+    | '/rules'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/architecture' | '/overview' | '/problem'
-  id: '__root__' | '/' | '/architecture' | '/overview' | '/problem'
+  to:
+    | '/'
+    | '/architecture'
+    | '/behaviour'
+    | '/overview'
+    | '/problem'
+    | '/risk-scoring'
+    | '/rules'
+  id:
+    | '__root__'
+    | '/'
+    | '/architecture'
+    | '/behaviour'
+    | '/overview'
+    | '/problem'
+    | '/risk-scoring'
+    | '/rules'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchitectureRoute: typeof ArchitectureRoute
+  BehaviourRoute: typeof BehaviourRoute
   OverviewRoute: typeof OverviewRoute
   ProblemRoute: typeof ProblemRoute
+  RiskScoringRoute: typeof RiskScoringRoute
+  RulesRoute: typeof RulesRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/rules': {
+      id: '/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof RulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/risk-scoring': {
+      id: '/risk-scoring'
+      path: '/risk-scoring'
+      fullPath: '/risk-scoring'
+      preLoaderRoute: typeof RiskScoringRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/problem': {
       id: '/problem'
       path: '/problem'
@@ -83,6 +149,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/overview'
       preLoaderRoute: typeof OverviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/behaviour': {
+      id: '/behaviour'
+      path: '/behaviour'
+      fullPath: '/behaviour'
+      preLoaderRoute: typeof BehaviourRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/architecture': {
@@ -105,8 +178,11 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchitectureRoute: ArchitectureRoute,
+  BehaviourRoute: BehaviourRoute,
   OverviewRoute: OverviewRoute,
   ProblemRoute: ProblemRoute,
+  RiskScoringRoute: RiskScoringRoute,
+  RulesRoute: RulesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
