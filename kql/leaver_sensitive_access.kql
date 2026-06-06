@@ -1,0 +1,83 @@
+// ============================================================================
+// Maoprime AI — Leaver Sensitive Access Detection
+// ============================================================================
+// Purpose:
+//   Detect users who are flagged as leavers (resigned, terminated, or
+//   notice period) accessing sensitive files, repositories, or databases.
+//   This is a classic kill-chain stage where departing employees attempt
+//   to exfiltrate intellectual property or customer data before exit.
+//
+// Data Sources:
+//   - OfficeActivity (SharePoint / OneDrive file access)
+//   - MaoprimeLeavers (Custom HR Watchlist — populated from HR sync)
+//
+// MITRE ATT&CK Mapping:
+//   - T1078  — Valid Accounts
+//   - T1048  — Exfiltration Over Alternative Protocol
+//   - T1567  — Exfiltration Over Web Service
+//
+// Recommended Response:
+//   1. Immediately review the specific files accessed; look for confidential,
+//      customer, or IP-labelled documents.
+//   2. Alert the user’s manager and HR business partner.
+//   3. Trigger the Maoprime SOAR playbook to:
+//      a. Revoke all active Azure AD / application sessions.
+//      b. Disable the user account if not already scheduled.
+//      c. Place a legal hold on the mailbox and OneDrive.
+//   4. Update the Maoprime risk engine: set RiskScore = 100 and
+//      RiskLevel = "Critical" for immediate re-evaluation.
+// ============================================================================
+
+// Step 1: Load the HR leaver watchlist.
+let Leavers = _GetWatchlist("MaoprimeLeavers")
+    | project UserPrincipalName, LeaverStatus, LastWorkingDate;
+
+// Step 2: Define what constitutes a "sensitive" file path or site.
+let SensitivePatterns = dynamic([
+    "*Confidential*",
+    "*Customer Data*",
+    "*IP*",
+    "*Finance*",
+    "*M&A*",
+    "*Board*",
+    "*HR*",
+    "*Salary*",
+    "*Source Code*",
+    "*Blueprint*",
+    "*Strategy*"
+]);
+
+// Step 3: Query OfficeActivity for file access by leavers.
+OfficeActivity
+    | where TimeGenerated > ago(24h)
+    | where Operation in (
+        "FileAccessed",
+        "FileDownloaded",
+        "FileModified",
+        "FileSyncDownloadedFull"
+    )
+    // Match against sensitive file name / site path patterns.
+    | where SourceFileName matches_any SensitivePatterns
+          or Site_Url matches_any SensitivePatterns
+    // Join to the leaver watchlist.
+    | join kind=inner Leavers on $left.UserId == $right.UserPrincipalName
+    // Step 4: Enrich with Maoprime risk engine watchlist for composite score.
+    | join kind=leftouter (
+        _GetWatchlist("MaoprimeHighRiskUsers")
+        | project UserPrincipalName, RiskScore, RiskLevel, TopRiskReason
+    ) on $left.UserId == $right.UserPrincipalName
+    // Step 5: Project the final alert-ready record.
+    | project
+        TimeGenerated,
+        UserId,
+        LeaverStatus,
+        LastWorkingDate,
+        Operation,
+        SourceFileName,
+        Site_Url,
+        OfficeObjectId,
+        IPAddress = ClientIP,
+        RiskScore,
+        RiskLevel,
+        TopRiskReason
+    | order by TimeGenerated desc
