@@ -54,9 +54,9 @@ function AppSidebar() {
             <Shield className="h-4.5 w-4.5 text-primary" aria-hidden="true" />
           </div>
           <div className="group-data-[collapsible=icon]:hidden min-w-0">
-            <div className="text-sm font-bold tracking-tight truncate">Maoprime</div>
+            <div className="text-sm font-bold tracking-tight truncate">Maoprime AI</div>
             <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground truncate">
-              Insider Threat AI
+              Insider Threat Detection
             </div>
           </div>
         </div>
