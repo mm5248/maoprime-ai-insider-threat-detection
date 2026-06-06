@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, FileText, AlertTriangle, Network, Brain, Activity,
-  ShieldCheck, Cloud, Zap, BarChart3, FlaskConical, BookOpen, Shield, Bell, Search,
+  ShieldCheck, Cloud, Zap, BarChart3, FlaskConical, BookOpen, Shield, Bell, Search, Crown,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -21,6 +21,7 @@ const nav = [
   { title: "Sentinel Integration", url: "/sentinel", icon: Cloud, group: "Operations" },
   { title: "SOAR Automation", url: "/soar", icon: Zap, group: "Operations" },
   { title: "Dashboard Analytics", url: "/analytics", icon: BarChart3, group: "Operations" },
+  { title: "Executive Dashboard", url: "/executive", icon: Crown, group: "Operations" },
   { title: "Testing & Validation", url: "/testing", icon: FlaskConical, group: "Quality" },
   { title: "Documentation", url: "/docs", icon: BookOpen, group: "Quality" },
 ];
