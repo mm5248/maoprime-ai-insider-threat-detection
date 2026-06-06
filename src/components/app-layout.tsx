@@ -100,15 +100,21 @@ function AppSidebar() {
         ))}
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
-        <div className="flex items-center justify-between gap-2 px-2 py-2 group-data-[collapsible=icon]:hidden">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--success)] opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[color:var(--success)]" />
-            </span>
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground tabular">SOC ONLINE</span>
+        <div className="px-2 py-2 group-data-[collapsible=icon]:hidden space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--success)] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[color:var(--success)]" />
+              </span>
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground tabular">SOC ONLINE</span>
+            </div>
+            <span className="text-[10px] text-muted-foreground tabular">v2.4.1</span>
           </div>
-          <span className="text-[10px] text-muted-foreground tabular">v2.4.1</span>
+          <div className="text-[9px] leading-tight text-muted-foreground/80">
+            © {new Date().getFullYear()} Maoprime Limited<br />
+            <a href="https://www.maoprime.com" target="_blank" rel="noreferrer" className="hover:text-foreground">www.maoprime.com</a>
+          </div>
         </div>
       </SidebarFooter>
     </Sidebar>

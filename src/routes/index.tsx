@@ -9,12 +9,12 @@ import { AreaChart, DonutMulti, Heatmap, Gauge, LegendDot, chartColor as C } fro
 export const Route = createFileRoute("/")({ component: Home });
 
 const liveAlerts = [
-  { id: "INC-4821", user: "j.becker@maoprime.io",   risk: 94, type: "Data Exfiltration",     tactic: "TA0010", time: "2m",  tone: "danger"  as const },
-  { id: "INC-4820", user: "a.huang@maoprime.io",    risk: 78, type: "Unusual Sign-in (TOR)", tactic: "TA0001", time: "11m", tone: "danger"  as const },
-  { id: "INC-4819", user: "m.silva@maoprime.io",    risk: 62, type: "Privilege Escalation",  tactic: "TA0004", time: "27m", tone: "warning" as const },
-  { id: "INC-4818", user: "r.okafor@maoprime.io",   risk: 54, type: "Mass File Access",      tactic: "TA0009", time: "44m", tone: "warning" as const },
-  { id: "INC-4817", user: "t.nguyen@maoprime.io",   risk: 41, type: "After-hours Activity",  tactic: "TA0005", time: "1h",  tone: "info"    as const },
-  { id: "INC-4816", user: "p.lindqvist@maoprime.io",risk: 37, type: "Mailbox Forwarding",    tactic: "TA0010", time: "1h",  tone: "info"    as const },
+  { id: "INC-4821", user: "j.becker@maoprime.com",   risk: 94, type: "Data Exfiltration",     tactic: "TA0010", time: "2m",  tone: "danger"  as const },
+  { id: "INC-4820", user: "a.huang@maoprime.com",    risk: 78, type: "Unusual Sign-in (TOR)", tactic: "TA0001", time: "11m", tone: "danger"  as const },
+  { id: "INC-4819", user: "m.silva@maoprime.com",    risk: 62, type: "Privilege Escalation",  tactic: "TA0004", time: "27m", tone: "warning" as const },
+  { id: "INC-4818", user: "r.okafor@maoprime.com",   risk: 54, type: "Mass File Access",      tactic: "TA0009", time: "44m", tone: "warning" as const },
+  { id: "INC-4817", user: "t.nguyen@maoprime.com",   risk: 41, type: "After-hours Activity",  tactic: "TA0005", time: "1h",  tone: "info"    as const },
+  { id: "INC-4816", user: "p.lindqvist@maoprime.com",risk: 37, type: "Mailbox Forwarding",    tactic: "TA0010", time: "1h",  tone: "info"    as const },
 ];
 
 const topRisky = [
