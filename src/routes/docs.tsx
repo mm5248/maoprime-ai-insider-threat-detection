@@ -75,19 +75,20 @@ function Docs() {
         </Card>
 
         <Card>
-          <SectionTitle title="Support & Contact" />
+          <SectionTitle title="Support & Contact" description="Maoprime Limited — registered in England & Wales" />
           <ul className="space-y-2 text-sm">
-            <li><span className="text-muted-foreground">SOC Hotline:</span> +44 20 7946 0000 (24/7)</li>
-            <li><span className="text-muted-foreground">Email:</span> soc@maoprime.io</li>
-            <li><span className="text-muted-foreground">Status:</span> status.maoprime.io</li>
-            <li><span className="text-muted-foreground">Docs:</span> docs.maoprime.io/insider-threat</li>
-            <li><span className="text-muted-foreground">Slack:</span> #maoprime-insider-threat</li>
+            <li><span className="text-muted-foreground">Company:</span> Maoprime Limited (UK)</li>
+            <li><span className="text-muted-foreground">Website:</span> <a href="https://www.maoprime.com" className="text-primary hover:underline">www.maoprime.com</a></li>
+            <li><span className="text-muted-foreground">General:</span> <a href="mailto:info@maoprime.com" className="text-primary hover:underline">info@maoprime.com</a></li>
+            <li><span className="text-muted-foreground">SOC / Security:</span> <a href="mailto:soc@maoprime.com" className="text-primary hover:underline">soc@maoprime.com</a></li>
+            <li><span className="text-muted-foreground">Status:</span> status.maoprime.com</li>
+            <li><span className="text-muted-foreground">Docs:</span> docs.maoprime.com/insider-threat</li>
           </ul>
         </Card>
       </div>
 
       <p className="text-center text-xs text-muted-foreground mt-8">
-        © 2026 Maoprime · Insider Threat Detection Platform · Built for the modern SOC.
+        © {new Date().getFullYear()} Maoprime Limited · Registered in England &amp; Wales · Insider Threat Detection Platform.
       </p>
     </PageShell>
   );
