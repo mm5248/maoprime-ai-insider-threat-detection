@@ -284,14 +284,17 @@ Preview URL: `https://id-preview--46b473c6-6231-4252-af89-fb6968aeaa7a.lovable.a
 
 ## Author
 
-**Maoprime Security Engineering**  
-Detection Engineering & SecOps Architecture Team
+**Maoprime Limited** — Registered in England & Wales  
+Cybersecurity, IT Infrastructure & Digital Solutions  
+Website: <https://www.maoprime.com>  
+General enquiries: <info@maoprime.com>  
+Security Operations: <soc@maoprime.com>
 
-For questions, contributions, or production deployment support, please open an issue or refer to the internal Confluence space *"AI Insider Threat — Runbook"*.
+Built and maintained by the Maoprime Detection Engineering & SecOps Architecture team. For questions, contributions, or production deployment support, contact the team via the channels above.
 
 ---
 
 ## License
 
-© 2026 Maoprime. All rights reserved.  
-This project is proprietary and confidential. unauthorised distribution or use is strictly prohibited.
+© 2026 Maoprime Limited. All rights reserved.  
+This project is proprietary and confidential. Unauthorised distribution or use is strictly prohibited.
