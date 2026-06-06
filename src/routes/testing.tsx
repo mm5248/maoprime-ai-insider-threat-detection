@@ -98,7 +98,7 @@ function Testing() {
             <li>• 5-fold stratified cross validation per model.</li>
             <li>• Time-based holdout (last 90 days) to detect drift.</li>
             <li>• Monthly red-team exercises with documented kill-chain replays.</li>
-            <li>• Continuous drift monitoring with alerting on KS-statistic > 0.15.</li>
+            <li>• Continuous drift monitoring with alerting on KS-statistic &gt; 0.15.</li>
             <li>• Independent CISO review of false-positive case sample.</li>
           </ul>
         </Card>
