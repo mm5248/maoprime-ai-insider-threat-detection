@@ -9,8 +9,74 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TestingRouteImport } from './routes/testing'
+import { Route as SoarRouteImport } from './routes/soar'
+import { Route as SentinelRouteImport } from './routes/sentinel'
+import { Route as RulesRouteImport } from './routes/rules'
+import { Route as RiskScoringRouteImport } from './routes/risk-scoring'
+import { Route as ProblemRouteImport } from './routes/problem'
+import { Route as OverviewRouteImport } from './routes/overview'
+import { Route as DocsRouteImport } from './routes/docs'
+import { Route as BehaviourRouteImport } from './routes/behaviour'
+import { Route as ArchitectureRouteImport } from './routes/architecture'
+import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as IndexRouteImport } from './routes/index'
 
+const TestingRoute = TestingRouteImport.update({
+  id: '/testing',
+  path: '/testing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SoarRoute = SoarRouteImport.update({
+  id: '/soar',
+  path: '/soar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SentinelRoute = SentinelRouteImport.update({
+  id: '/sentinel',
+  path: '/sentinel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RulesRoute = RulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiskScoringRoute = RiskScoringRouteImport.update({
+  id: '/risk-scoring',
+  path: '/risk-scoring',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProblemRoute = ProblemRouteImport.update({
+  id: '/problem',
+  path: '/problem',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OverviewRoute = OverviewRouteImport.update({
+  id: '/overview',
+  path: '/overview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BehaviourRoute = BehaviourRouteImport.update({
+  id: '/behaviour',
+  path: '/behaviour',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchitectureRoute = ArchitectureRouteImport.update({
+  id: '/architecture',
+  path: '/architecture',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnalyticsRoute = AnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -19,28 +85,186 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/architecture': typeof ArchitectureRoute
+  '/behaviour': typeof BehaviourRoute
+  '/docs': typeof DocsRoute
+  '/overview': typeof OverviewRoute
+  '/problem': typeof ProblemRoute
+  '/risk-scoring': typeof RiskScoringRoute
+  '/rules': typeof RulesRoute
+  '/sentinel': typeof SentinelRoute
+  '/soar': typeof SoarRoute
+  '/testing': typeof TestingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/architecture': typeof ArchitectureRoute
+  '/behaviour': typeof BehaviourRoute
+  '/docs': typeof DocsRoute
+  '/overview': typeof OverviewRoute
+  '/problem': typeof ProblemRoute
+  '/risk-scoring': typeof RiskScoringRoute
+  '/rules': typeof RulesRoute
+  '/sentinel': typeof SentinelRoute
+  '/soar': typeof SoarRoute
+  '/testing': typeof TestingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/architecture': typeof ArchitectureRoute
+  '/behaviour': typeof BehaviourRoute
+  '/docs': typeof DocsRoute
+  '/overview': typeof OverviewRoute
+  '/problem': typeof ProblemRoute
+  '/risk-scoring': typeof RiskScoringRoute
+  '/rules': typeof RulesRoute
+  '/sentinel': typeof SentinelRoute
+  '/soar': typeof SoarRoute
+  '/testing': typeof TestingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/analytics'
+    | '/architecture'
+    | '/behaviour'
+    | '/docs'
+    | '/overview'
+    | '/problem'
+    | '/risk-scoring'
+    | '/rules'
+    | '/sentinel'
+    | '/soar'
+    | '/testing'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/analytics'
+    | '/architecture'
+    | '/behaviour'
+    | '/docs'
+    | '/overview'
+    | '/problem'
+    | '/risk-scoring'
+    | '/rules'
+    | '/sentinel'
+    | '/soar'
+    | '/testing'
+  id:
+    | '__root__'
+    | '/'
+    | '/analytics'
+    | '/architecture'
+    | '/behaviour'
+    | '/docs'
+    | '/overview'
+    | '/problem'
+    | '/risk-scoring'
+    | '/rules'
+    | '/sentinel'
+    | '/soar'
+    | '/testing'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnalyticsRoute: typeof AnalyticsRoute
+  ArchitectureRoute: typeof ArchitectureRoute
+  BehaviourRoute: typeof BehaviourRoute
+  DocsRoute: typeof DocsRoute
+  OverviewRoute: typeof OverviewRoute
+  ProblemRoute: typeof ProblemRoute
+  RiskScoringRoute: typeof RiskScoringRoute
+  RulesRoute: typeof RulesRoute
+  SentinelRoute: typeof SentinelRoute
+  SoarRoute: typeof SoarRoute
+  TestingRoute: typeof TestingRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/testing': {
+      id: '/testing'
+      path: '/testing'
+      fullPath: '/testing'
+      preLoaderRoute: typeof TestingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/soar': {
+      id: '/soar'
+      path: '/soar'
+      fullPath: '/soar'
+      preLoaderRoute: typeof SoarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sentinel': {
+      id: '/sentinel'
+      path: '/sentinel'
+      fullPath: '/sentinel'
+      preLoaderRoute: typeof SentinelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rules': {
+      id: '/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof RulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/risk-scoring': {
+      id: '/risk-scoring'
+      path: '/risk-scoring'
+      fullPath: '/risk-scoring'
+      preLoaderRoute: typeof RiskScoringRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/problem': {
+      id: '/problem'
+      path: '/problem'
+      fullPath: '/problem'
+      preLoaderRoute: typeof ProblemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/overview': {
+      id: '/overview'
+      path: '/overview'
+      fullPath: '/overview'
+      preLoaderRoute: typeof OverviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/behaviour': {
+      id: '/behaviour'
+      path: '/behaviour'
+      fullPath: '/behaviour'
+      preLoaderRoute: typeof BehaviourRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/architecture': {
+      id: '/architecture'
+      path: '/architecture'
+      fullPath: '/architecture'
+      preLoaderRoute: typeof ArchitectureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/analytics': {
+      id: '/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -53,17 +277,18 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnalyticsRoute: AnalyticsRoute,
+  ArchitectureRoute: ArchitectureRoute,
+  BehaviourRoute: BehaviourRoute,
+  DocsRoute: DocsRoute,
+  OverviewRoute: OverviewRoute,
+  ProblemRoute: ProblemRoute,
+  RiskScoringRoute: RiskScoringRoute,
+  RulesRoute: RulesRoute,
+  SentinelRoute: SentinelRoute,
+  SoarRoute: SoarRoute,
+  TestingRoute: TestingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
