@@ -1,0 +1,556 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workflows_PB_Maoprime_InsiderThreat_Response_name": {
+      "defaultValue": "PB-Maoprime-InsiderThreat-Response",
+      "type": "String"
+    },
+    "teamsChannelId": {
+      "type": "String",
+      "metadata": {
+        "description": "Microsoft Teams channel ID for security notifications."
+      }
+    },
+    "socEmail": {
+      "type": "String",
+      "defaultValue": "soc@maoprime.com",
+      "metadata": {
+        "description": "Primary SOC distribution list for email alerts."
+      }
+    },
+    "hrEmail": {
+      "type": "String",
+      "defaultValue": "hr-security@maoprime.com",
+      "metadata": {
+        "description": "HR partner email for insider threat notifications."
+      }
+    },
+    "watchlistAlias": {
+      "type": "String",
+      "defaultValue": "MaoprimeHighRiskUsers",
+      "metadata": {
+        "description": "Sentinel watchlist alias for high-risk users."
+      }
+    },
+    "approvalGroup": {
+      "type": "String",
+      "defaultValue": "soc-managers@maoprime.com",
+      "metadata": {
+        "description": "Group or user email for manual disablement approval."
+      }
+    },
+    "autoDisableConfidence": {
+      "type": "String",
+      "defaultValue": "0.85",
+      "metadata": {
+        "description": "Minimum confidence score (0.0-1.0) to auto-trigger password reset and MFA re-registration."
+      }
+    },
+    "devopsOrganization": {
+      "type": "String",
+      "metadata": {
+        "description": "Azure DevOps organization URL for investigation tickets."
+      }
+    },
+    "devopsProject": {
+      "type": "String",
+      "defaultValue": "SecurityOperations",
+      "metadata": {
+        "description": "Azure DevOps project name."
+      }
+    }
+  },
+  "variables": {},
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2017-07-01",
+      "name": "[parameters('workflows_PB_Maoprime_InsiderThreat_Response_name')]",
+      "location": "[resourceGroup().location]",
+      "tags": {
+        "Environment": "Production",
+        "Owner": "SOC",
+        "Project": "MaoprimeAI"
+      },
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "$connections": {
+              "defaultValue": {},
+              "type": "Object"
+            }
+          },
+          "triggers": {
+            "When_a_Sentinel_incident_is_created": {
+              "type": "ApiConnectionWebhook",
+              "inputs": {
+                "body": {
+                  "callback_url": "@{listCallbackUrl()}"
+                },
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "path": "/incidentcreation"
+              }
+            }
+          },
+          "actions": {
+            "Parse_Incident_Payload": {
+              "runAfter": {},
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@triggerBody()",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "object",
+                      "properties": {
+                        "title": { "type": "string" },
+                        "description": { "type": "string" },
+                        "severity": { "type": "string" },
+                        "status": { "type": "string" },
+                        "owner": {
+                          "type": "object",
+                          "properties": {
+                            "userPrincipalName": { "type": "string" }
+                          }
+                        },
+                        "labels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "labelName": { "type": "string" }
+                            }
+                          }
+                        },
+                        "incidentNumber": { "type": "integer" },
+                        "incidentUrl": { "type": "string" },
+                        "additionalData": {
+                          "type": "object",
+                          "properties": {
+                            "alertProductNames": { "type": "array" },
+                            "tactics": { "type": "array" }
+                          }
+                        },
+                        "entities": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": { "type": "string" },
+                              "account": {
+                                "type": "object",
+                                "properties": {
+                                  "userPrincipalName": { "type": "string" },
+                                  "displayName": { "type": "string" },
+                                  "aadUserId": { "type": "string" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Extract_UserPrincipalName": {
+              "runAfter": {
+                "Parse_Incident_Payload": ["Succeeded"]
+              },
+              "type": "InitializeVariable",
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "UserPrincipalName",
+                    "type": "string",
+                    "value": "@first(filter(body('Parse_Incident_Payload')?['object']?['entities'], equals(item()?['kind'], 'Account')))?['account']?['userPrincipalName']"
+                  }
+                ]
+              }
+            },
+            "Extract_Risk_Data": {
+              "runAfter": {
+                "Extract_UserPrincipalName": ["Succeeded"]
+              },
+              "type": "InitializeVariable",
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "RiskLevel",
+                    "type": "string",
+                    "value": "@coalesce(variables('RiskLevel'), 'Unknown')"
+                  },
+                  {
+                    "name": "RiskScore",
+                    "type": "string",
+                    "value": "@coalesce(variables('RiskScore'), '0')"
+                  },
+                  {
+                    "name": "ConfidenceScore",
+                    "type": "string",
+                    "value": "@coalesce(variables('ConfidenceScore'), '0.0')"
+                  },
+                  {
+                    "name": "IncidentURL",
+                    "type": "string",
+                    "value": "@body('Parse_Incident_Payload')?['object']?['incidentUrl']"
+                  }
+                ]
+              }
+            },
+            "Send_Teams_Notification": {
+              "runAfter": {
+                "Extract_Risk_Data": ["Succeeded"]
+              },
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['teams']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/v3/beta/teams@{encodeURIComponent('<TEAM_ID>')}/channels@{encodeURIComponent(parameters('teamsChannelId'))}/messages",
+                "body": {
+                  "body": {
+                    "contentType": "html",
+                    "content": "<p><strong>Maoprime AI Insider Threat Alert</strong></p><p>User: <strong>@{variables('UserPrincipalName')}</strong></p><p>Risk Level: <strong>@{variables('RiskLevel')}</strong></p><p>Risk Score: <strong>@{variables('RiskScore')}</strong></p><p>Confidence: <strong>@{variables('ConfidenceScore')}</strong></p><p><a href=\"@{variables('IncidentURL')}\">Open Sentinel Incident</a></p>"
+                  }
+                }
+              }
+            },
+            "Send_Email_Alert": {
+              "runAfter": {
+                "Send_Teams_Notification": ["Succeeded"]
+              },
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['office365']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/v2/Mail",
+                "body": {
+                  "To": "@{parameters('socEmail')};@{parameters('hrEmail')}",
+                  "Subject": "[Maoprime AI] Insider Threat Alert - @{variables('UserPrincipalName')} - @{variables('RiskLevel')}",
+                  "Body": "<p>An insider threat alert has been triggered by Maoprime AI.</p><p><strong>User:</strong> @{variables('UserPrincipalName')}</p><p><strong>Risk Level:</strong> @{variables('RiskLevel')}</p><p><strong>Risk Score:</strong> @{variables('RiskScore')}</p><p><strong>Confidence:</strong> @{variables('ConfidenceScore')}</p><p><a href=\"@{variables('IncidentURL')}\">View Sentinel Incident</a></p>",
+                  "Importance": "High",
+                  "Sensitivity": "Confidential"
+                }
+              }
+            },
+            "Add_Incident_Comment": {
+              "runAfter": {
+                "Send_Email_Alert": ["Succeeded"]
+              },
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "put",
+                "path": "/Incidents/Comment",
+                "queries": {
+                  "incidentId": "@body('Parse_Incident_Payload')?['object']?['object']?['id']"
+                },
+                "body": {
+                  "message": "Maoprime AI Playbook Executed: Teams notification sent. Email sent to SOC/HR. User: @{variables('UserPrincipalName')} Risk: @{variables('RiskLevel')}."
+                }
+              }
+            },
+            "Add_User_To_Watchlist": {
+              "runAfter": {
+                "Add_Incident_Comment": ["Succeeded"]
+              },
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "put",
+                "path": "/Watchlists/Items",
+                "queries": {
+                  "workspaceId": "",
+                  "watchlistAlias": "@{parameters('watchlistAlias')}"
+                },
+                "body": {
+                  "properties": {
+                    "itemsSearchKey": "UserPrincipalName",
+                    "rawContent": "UserPrincipalName,RiskScore,RiskLevel,ConfidenceScore,AddedDate\n@{variables('UserPrincipalName')},@{variables('RiskScore')},@{variables('RiskLevel')},@{variables('ConfidenceScore')},@{utcNow()}"
+                  }
+                }
+              }
+            },
+            "Create_Investigation_Ticket": {
+              "runAfter": {
+                "Add_User_To_Watchlist": ["Succeeded"]
+              },
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['visualstudioteamservices']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/@{encodeURIComponent(parameters('devopsOrganization'))}/_apis/wit/workitems/$@{encodeURIComponent('Task')}",
+                "queries": {
+                  "api-version": "7.1"
+                },
+                "body": [
+                  {
+                    "op": "add",
+                    "path": "/fields/System.Title",
+                    "value": "[Maoprime AI] Investigate @{variables('UserPrincipalName')} - @{variables('RiskLevel')} Risk"
+                  },
+                  {
+                    "op": "add",
+                    "path": "/fields/System.Description",
+                    "value": "Investigate insider threat activity for user @{variables('UserPrincipalName')}. Risk Score: @{variables('RiskScore')}. Confidence: @{variables('ConfidenceScore')}. Sentinel Incident: @{variables('IncidentURL')}."
+                  },
+                  {
+                    "op": "add",
+                    "path": "/fields/Microsoft.VSTS.Common.Priority",
+                    "value": "2"
+                  },
+                  {
+                    "op": "add",
+                    "path": "/fields/Microsoft.VSTS.Common.Severity",
+                    "value": "3 - Medium"
+                  },
+                  {
+                    "op": "add",
+                    "path": "/fields/System.Tags",
+                    "value": "MaoprimeAI; InsiderThreat; @{variables('RiskLevel')}"
+                  }
+                ]
+              }
+            },
+            "Condition_Check_Critical_and_High_Confidence": {
+              "runAfter": {
+                "Create_Investigation_Ticket": ["Succeeded"]
+              },
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@{variables('RiskLevel')}",
+                      "Critical"
+                    ]
+                  },
+                  {
+                    "greaterOrEquals": [
+                      "@{float(variables('ConfidenceScore'))}",
+                      "@{float(parameters('autoDisableConfidence'))}"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Require_Password_Reset": {
+                  "type": "ApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connection": {
+                        "name": "@parameters('$connections')['office365users']['connectionId']"
+                      }
+                    },
+                    "method": "patch",
+                    "path": "/v1.0/users/@{encodeURIComponent(variables('UserPrincipalName'))}",
+                    "body": {
+                      "passwordProfile": {
+                        "forceChangePasswordNextSignIn": true
+                      }
+                    }
+                  }
+                },
+                "Require_MFA_Re_registration": {
+                  "runAfter": {
+                    "Require_Password_Reset": ["Succeeded"]
+                  },
+                  "type": "ApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connection": {
+                        "name": "@parameters('$connections')['office365users']['connectionId']"
+                      }
+                    },
+                    "method": "post",
+                    "path": "/v1.0/users/@{encodeURIComponent(variables('UserPrincipalName'))}/revokeSignInSessions"
+                  }
+                },
+                "Request_Account_Disablement_Approval": {
+                  "runAfter": {
+                    "Require_MFA_Re_registration": ["Succeeded"]
+                  },
+                  "type": "ApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connection": {
+                        "name": "@parameters('$connections')['office365users']['connectionId']"
+                      }
+                    },
+                    "method": "post",
+                    "path": "/v2/approval",
+                    "body": {
+                      "approvalType": "Basic",
+                      "title": "Approve Account Disablement: @{variables('UserPrincipalName')}",
+                      "description": "Maoprime AI detected Critical insider threat activity. Requesting approval to disable account for @{variables('UserPrincipalName')}. Risk Score: @{variables('RiskScore')}. Confidence: @{variables('ConfidenceScore')}.",
+                      "assignedTo": "@{parameters('approvalGroup')}"
+                    }
+                  }
+                },
+                "Condition_Approval_Outcome": {
+                  "runAfter": {
+                    "Request_Account_Disablement_Approval": ["Succeeded"]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@{body('Request_Account_Disablement_Approval')?['status']}",
+                      "Approved"
+                    ]
+                  },
+                  "actions": {
+                    "Disable_User_Account": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['office365users']['connectionId']"
+                          }
+                        },
+                        "method": "patch",
+                        "path": "/v1.0/users/@{encodeURIComponent(variables('UserPrincipalName'))}",
+                        "body": {
+                          "accountEnabled": false
+                        }
+                      }
+                    },
+                    "Log_Disablement_To_Incident": {
+                      "runAfter": {
+                        "Disable_User_Account": ["Succeeded"]
+                      },
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                          }
+                        },
+                        "method": "put",
+                        "path": "/Incidents/Comment",
+                        "queries": {
+                          "incidentId": "@body('Parse_Incident_Payload')?['object']?['object']?['id']"
+                        },
+                        "body": {
+                          "message": "APPROVED: Account @{variables('UserPrincipalName')} has been disabled by playbook PB-Maoprime-InsiderThreat-Response. Approval: @{body('Request_Account_Disablement_Approval')?['responder']}. UTC: @{utcNow()}."
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Log_Rejection_To_Incident": {
+                        "type": "ApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connection": {
+                              "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                            }
+                          },
+                          "method": "put",
+                          "path": "/Incidents/Comment",
+                          "queries": {
+                            "incidentId": "@body('Parse_Incident_Payload')?['object']?['object']?['id']"
+                          },
+                          "body": {
+                            "message": "REJECTED/TIMEOUT: Account disablement for @{variables('UserPrincipalName')} was not approved. Status: @{body('Request_Account_Disablement_Approval')?['status']}. UTC: @{utcNow()}."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Log_No_Auto_Action": {
+                    "type": "ApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connection": {
+                          "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                        }
+                      },
+                      "method": "put",
+                      "path": "/Incidents/Comment",
+                      "queries": {
+                        "incidentId": "@body('Parse_Incident_Payload')?['object']?['object']?['id']"
+                      },
+                      "body": {
+                        "message": "No auto-containment executed. RiskLevel: @{variables('RiskLevel')}, Confidence: @{variables('ConfidenceScore')}. Threshold: @{parameters('autoDisableConfidence')}. UTC: @{utcNow()}."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "outputs": {}
+        },
+        "parameters": {
+          "$connections": {
+            "value": {
+              "azuresentinel": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', 'azuresentinel')]",
+                "connectionName": "azuresentinel",
+                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/azuresentinel')]"
+              },
+              "teams": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', 'teams')]",
+                "connectionName": "teams",
+                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/teams')]"
+              },
+              "office365": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', 'office365')]",
+                "connectionName": "office365",
+                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/office365')]"
+              },
+              "office365users": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', 'office365users')]",
+                "connectionName": "office365users",
+                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/office365users')]"
+              },
+              "visualstudioteamservices": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', 'visualstudioteamservices')]",
+                "connectionName": "visualstudioteamservices",
+                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/visualstudioteamservices')]"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
