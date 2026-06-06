@@ -1,0 +1,60 @@
+// ============================================================================
+// Maoprime AI — Bulk File Download Detection
+// ============================================================================
+// Purpose:
+//   Detect potential data exfiltration by flagging identities who download
+//   an unusually large volume of files from SharePoint / OneDrive within a
+//   short time window. This behaviour often precedes a resignation or
+//   termination-related insider breach.
+//
+// Data Sources:
+//   - OfficeActivity (SharePoint / OneDrive file operations)
+//   - MaoprimeHighRiskUsers (Custom Watchlist — optional enrichment)
+//
+// MITRE ATT&CK Mapping:
+//   - T1041  — Exfiltration Over C2 Channel
+//   - T1567  — Exfiltration Over Web Service
+//   - T1078  — Valid Accounts (abuse of legitimate access)
+//
+// Recommended Response:
+//   1. Review the downloaded file paths for sensitive keywords.
+//   2. Check if the user is a departing employee (HR watchlist).
+//   3. If suspicious: trigger the Maoprime SOAR playbook to revoke
+//      SharePoint / OneDrive sessions and disable the account.
+//   4. Preserve audit logs for forensic review.
+// ============================================================================
+
+// Threshold: flag users with >= 100 file downloads in a 1-hour window.
+let DownloadThreshold = 100;
+let Lookback = 1h;
+
+// Step 1: Aggregate file download events per user, per hour.
+OfficeActivity
+    | where TimeGenerated > ago(24h)
+    | where Operation == "FileDownloaded"
+    // Summarise downloads by user and 1-hour time bucket.
+    | summarize
+        FileDownloadCount = count(),
+        DistinctFiles = dcount(SourceFileName),
+        FirstSeen = min(TimeGenerated),
+        LastSeen = max(TimeGenerated),
+        SampleFiles = make_set(SourceFileName, 5)
+        by UserId, bin(TimeGenerated, Lookback)
+    | where FileDownloadCount >= DownloadThreshold
+    // Step 2: Optional enrichment with Maoprime risk engine watchlist.
+    | join kind=leftouter (
+        _GetWatchlist("MaoprimeHighRiskUsers")
+        | project UserPrincipalName, RiskScore, RiskLevel
+    ) on $left.UserId == $right.UserPrincipalName
+    // Step 3: Project the alert-ready output.
+    | project
+        TimeBucket = TimeGenerated,
+        UserId,
+        FileDownloadCount,
+        DistinctFiles,
+        FirstSeen,
+        LastSeen,
+        SampleFiles,
+        RiskScore,
+        RiskLevel
+    | order by FileDownloadCount desc

@@ -1,0 +1,61 @@
+// ============================================================================
+// Maoprime AI — New Country Login Detection
+// ============================================================================
+// Purpose:
+//   Flag successful logins originating from countries that the user has
+//   never been observed accessing from before. This pattern is a strong
+//   indicator of compromised credentials (AitM / stolen session) or an
+//   insider travelling with unauthorised data access.
+//
+// Data Sources:
+//   - SigninLogs (Azure AD / Entra ID)
+//   - MaoprimeHighRiskUsers (Custom Watchlist)
+//
+// MITRE ATT&CK Mapping:
+//   - T1078  — Valid Accounts
+//   - T1535  — Unused / Unsupported Cloud Regions
+//   - T1550  — Use Alternate Authentication Material
+//
+// Recommended Response:
+//   1. Check corporate travel / VPN records to confirm legitimate travel.
+//   2. If unexpected: force MFA re-registration, revoke all refresh tokens,
+//      and trigger conditional-access block for the country.
+//   3. If a high-risk user: immediately disable account and open a case.
+//   4. Feed the new country flag back into the Maoprime risk engine to
+//      recalculate the user’s risk score.
+// ============================================================================
+
+// Step 1: Build the historical baseline of known countries per user.
+//         Use the last 30 days to establish "normal" geography.
+let KnownCountries = SigninLogs
+    | where TimeGenerated > ago(30d)
+    | where ResultType == 0  // Successful sign-in only
+    | summarize KnownCountries = make_set(LocationDetails.countryOrRegion)
+      by UserPrincipalName;
+
+// Step 2: Identify today's logins from countries NOT in the baseline.
+SigninLogs
+    | where TimeGenerated > ago(24h)
+    | where ResultType == 0
+    | extend Country = tostring(LocationDetails.countryOrRegion)
+    | join kind=inner KnownCountries on UserPrincipalName
+    // Filter: current country is NOT in the historical set.
+    | where !(Country in (KnownCountries))
+    // Step 3: Enrich with Maoprime risk data.
+    | join kind=leftouter (
+        _GetWatchlist("MaoprimeHighRiskUsers")
+        | project UserPrincipalName, RiskScore, RiskLevel, TopRiskReason
+    ) on UserPrincipalName
+    // Step 4: Project alert fields for SOC triage.
+    | project
+        TimeGenerated,
+        UserPrincipalName,
+        Country,
+        IPAddress = IPAddress,
+        AppDisplayName,
+        AuthenticationRequirement,
+        RiskScore,
+        RiskLevel,
+        TopRiskReason,
+        KnownCountries
+    | order by TimeGenerated desc

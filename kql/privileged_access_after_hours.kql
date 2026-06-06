@@ -1,0 +1,73 @@
+// ============================================================================
+// Maoprime AI — Privileged Access After Hours Detection
+// ============================================================================
+// Purpose:
+//   Detect suspicious administrative activity occurring outside standard
+//   business hours (18:00–06:00 local time). Privileged users logging in
+//   during off-hours may indicate compromised credentials, shadow IT,
+//   or a malicious insider attempting to evade monitoring.
+//
+// Data Sources:
+//   - AuditLogs (Azure Active Directory / Entra ID)
+//   - IdentityLogonEvents (Microsoft Defender for Identity)
+//   - MaoprimeHighRiskUsers (Custom Watchlist)
+//
+// MITRE ATT&CK Mapping:
+//   - T1078.004 — Valid Accounts: Cloud Accounts
+//   - T1098   — Account Manipulation
+//   - T1548   — Abuse Elevation Control Mechanism
+//
+// Recommended Response:
+//   1. Correlate with on-call schedules and approved maintenance windows.
+//   2. Review the specific operations performed (user creation, role
+//      assignment, policy changes, etc.).
+//   3. If unauthorised: disable the account, revoke tokens, and trigger
+//      the Maoprime high-risk-user SOAR playbook.
+//   4. Alert the user’s manager via automated Teams / Slack notification.
+// ============================================================================
+
+// Define off-hours window (18:00 to 06:00).
+let BusinessStart = 6;
+let BusinessEnd = 18;
+
+// Step 1: Pull privileged-role assignments from AuditLogs.
+let PrivilegedUsers = AuditLogs
+    | where OperationName == "Add member to role"
+    | extend RoleName = tostring(parse_json(tostring(TargetResources[0].modifiedProperties))[0].newValue)
+    | where RoleName in (
+        "Global Administrator",
+        "Privileged Role Administrator",
+        "Exchange Administrator",
+        "SharePoint Administrator",
+        "Security Administrator"
+    )
+    | extend UserPrincipalName = tostring(parse_json(tostring(InitiatedBy.user)).userPrincipalName)
+    | summarize arg_max(TimeGenerated, *) by UserPrincipalName
+    | project UserPrincipalName, RoleName;
+
+// Step 2: Find logon events for those privileged users during off-hours.
+IdentityLogonEvents
+    | where Timestamp > ago(24h)
+    | where ActionType == "LogonSuccess"
+    | extend Hour = datetime_part("hour", Timestamp)
+    | where Hour < BusinessStart or Hour >= BusinessEnd
+    // Join to the privileged-users list.
+    | join kind=inner PrivilegedUsers on $left.AccountUpn == $right.UserPrincipalName
+    // Optional: enrich with Maoprime risk score.
+    | join kind=leftouter (
+        _GetWatchlist("MaoprimeHighRiskUsers")
+        | project UserPrincipalName, RiskScore, RiskLevel, TopRiskReason
+    ) on $left.AccountUpn == $right.UserPrincipalName
+    // Step 3: Surface alert fields.
+    | project
+        Timestamp,
+        AccountUpn,
+        RoleName,
+        Hour,
+        IPAddress,
+        DeviceName,
+        Application,
+        RiskScore,
+        RiskLevel,
+        TopRiskReason
+    | order by Timestamp desc

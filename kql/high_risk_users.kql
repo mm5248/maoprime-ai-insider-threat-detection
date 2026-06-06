@@ -1,0 +1,49 @@
+// ============================================================================
+// Maoprime AI — High Risk Users Detection
+// ============================================================================
+// Purpose:
+//   Identify users whose AI-generated risk score exceeds the High threshold
+//   (>= 61). This query cross-references the Maoprime Risk Scoring Engine
+//   watchlist with IdentityLogonEvents to surface active high-risk identities
+//   for immediate SOC analyst review.
+//
+// Data Sources:
+//   - IdentityLogonEvents (Microsoft Defender for Identity / Identity)
+//   - MaoprimeHighRiskUsers (Custom Watchlist)
+//
+// MITRE ATT&CK Mapping:
+//   - T1078  — Valid Accounts
+//   - T1098  — Account Manipulation
+//   - T1003  — OS Credential Dumping (pre-exfiltration stage)
+//
+// Recommended Response:
+//   1. Verify the user’s business justification for current activity.
+//   2. Review recent logons, file accesses, and email activity.
+//   3. If anomalous: force password reset, revoke active sessions, and
+//      open an Insider Threat case in Microsoft Sentinel.
+//   4. Escalate to HR / Legal if the user is flagged as a leaver.
+// ============================================================================
+
+// Step 1: Load the Maoprime AI high-risk user watchlist.
+//         This watchlist is refreshed daily by the Maoprime risk engine.
+let HighRiskUsers = _GetWatchlist("MaoprimeHighRiskUsers")
+    | project UserPrincipalName, RiskScore, RiskLevel, TopRiskReason;
+
+// Step 2: Enrich with recent logon events from Defender for Identity.
+IdentityLogonEvents
+    | where Timestamp > ago(24h)
+    | where ActionType == "LogonSuccess"
+    // Join against the high-risk watchlist by UPN.
+    | join kind=inner HighRiskUsers on $left.AccountUpn == $right.UserPrincipalName
+    // Surface only the fields the SOC needs for triage.
+    | project
+        Timestamp,
+        AccountUpn,
+        RiskScore,
+        RiskLevel,
+        TopRiskReason,
+        IPAddress,
+        LogonType,
+        DeviceName,
+        Application
+    | order by RiskScore desc
