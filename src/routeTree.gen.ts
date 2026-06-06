@@ -16,6 +16,7 @@ import { Route as RulesRouteImport } from './routes/rules'
 import { Route as RiskScoringRouteImport } from './routes/risk-scoring'
 import { Route as ProblemRouteImport } from './routes/problem'
 import { Route as OverviewRouteImport } from './routes/overview'
+import { Route as ExecutiveRouteImport } from './routes/executive'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as BehaviourRouteImport } from './routes/behaviour'
 import { Route as ArchitectureRouteImport } from './routes/architecture'
@@ -57,6 +58,11 @@ const OverviewRoute = OverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExecutiveRoute = ExecutiveRouteImport.update({
+  id: '/executive',
+  path: '/executive',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsRoute = DocsRouteImport.update({
   id: '/docs',
   path: '/docs',
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/architecture': typeof ArchitectureRoute
   '/behaviour': typeof BehaviourRoute
   '/docs': typeof DocsRoute
+  '/executive': typeof ExecutiveRoute
   '/overview': typeof OverviewRoute
   '/problem': typeof ProblemRoute
   '/risk-scoring': typeof RiskScoringRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByTo {
   '/architecture': typeof ArchitectureRoute
   '/behaviour': typeof BehaviourRoute
   '/docs': typeof DocsRoute
+  '/executive': typeof ExecutiveRoute
   '/overview': typeof OverviewRoute
   '/problem': typeof ProblemRoute
   '/risk-scoring': typeof RiskScoringRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   '/architecture': typeof ArchitectureRoute
   '/behaviour': typeof BehaviourRoute
   '/docs': typeof DocsRoute
+  '/executive': typeof ExecutiveRoute
   '/overview': typeof OverviewRoute
   '/problem': typeof ProblemRoute
   '/risk-scoring': typeof RiskScoringRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/behaviour'
     | '/docs'
+    | '/executive'
     | '/overview'
     | '/problem'
     | '/risk-scoring'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/behaviour'
     | '/docs'
+    | '/executive'
     | '/overview'
     | '/problem'
     | '/risk-scoring'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/behaviour'
     | '/docs'
+    | '/executive'
     | '/overview'
     | '/problem'
     | '/risk-scoring'
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   ArchitectureRoute: typeof ArchitectureRoute
   BehaviourRoute: typeof BehaviourRoute
   DocsRoute: typeof DocsRoute
+  ExecutiveRoute: typeof ExecutiveRoute
   OverviewRoute: typeof OverviewRoute
   ProblemRoute: typeof ProblemRoute
   RiskScoringRoute: typeof RiskScoringRoute
@@ -237,6 +250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OverviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/executive': {
+      id: '/executive'
+      path: '/executive'
+      fullPath: '/executive'
+      preLoaderRoute: typeof ExecutiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs': {
       id: '/docs'
       path: '/docs'
@@ -281,6 +301,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArchitectureRoute: ArchitectureRoute,
   BehaviourRoute: BehaviourRoute,
   DocsRoute: DocsRoute,
+  ExecutiveRoute: ExecutiveRoute,
   OverviewRoute: OverviewRoute,
   ProblemRoute: ProblemRoute,
   RiskScoringRoute: RiskScoringRoute,
